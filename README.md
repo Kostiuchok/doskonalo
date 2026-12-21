@@ -2,7 +2,7 @@
 
 Website for DOSKONALO clinic (cosmetology & dermatology, Kyiv). Live at **https://doskonalo.clinic**.
 
-**Status:** migration to `doskonalo.clinic` is done and this is production. The old `doskonalo.render.ua` is retired: its container only returns a 301 redirect to `doskonalo.clinic`. `admin.doskonalo.render.ua` is still proxied to Directus by the shared Caddy.
+**Status:** migration to `doskonalo.clinic` is done and this is production. The old `doskonalo.render.ua` is retired: its container only returns a 301 redirect to `doskonalo.clinic`. `admin.doskonalo.render.ua` was removed from the shared Caddy on 2026-12-21 and no longer responds.
 
 ## Architecture (since the 2026-07-22 migration)
 
@@ -149,7 +149,7 @@ Target: move to client domain `doskonalo.clinic`. Decisions locked in:
 - [ ] **Security: rotate `SECRET`/`ADMIN_PASSWORD`/`DB_PASSWORD` in `.env`** once, as a precaution — still pending, do this in a calm moment, not urgent since `.env` never left the VPS.
 - [x] Upload `www/` files to client's shared hosting via FTP (174 files, all succeeded; placeholder `index.html` replaced)
 - [x] Smoke test on `doskonalo.clinic`: pages load (price/blog/contact-form/service-body all HTTP 200), price/services/blog fetch from `admin.doskonalo.clinic` correctly, contact form submits and is confirmed end-to-end (test row created then deleted)
-- [ ] Once confirmed working, treat `doskonalo.clinic` as primary; decide whether to keep or retire `doskonalo.render.ua` / `admin.doskonalo.render.ua`
+- [x] Once confirmed working, treat `doskonalo.clinic` as primary; decide whether to keep or retire `doskonalo.render.ua` / `admin.doskonalo.render.ua`
 - [ ] **Cleanup:** the shared-host upload carried over unused legacy files as-is (`contact.php` — dead code, the real form posts to Directus via `fetch()`; `clapaert portfolio block.html`) — fine functionally, but worth pruning next time `www/` gets re-synced
 
 ## Changelog
@@ -183,8 +183,8 @@ Target: move to client domain `doskonalo.clinic`. Decisions locked in:
 - [ ] Use `currency` field from Directus instead of hardcoded " грн"
 - [ ] Rotate `SECRET`/`ADMIN_PASSWORD`/`DB_PASSWORD` in `.env` as a precaution (see migration checklist below)
 - [x] Retire `doskonalo.render.ua` (301 redirect to `doskonalo.clinic`)
-- [ ] Remove `admin.doskonalo.render.ua` from the shared Caddyfile (needs a Caddy change)
+- [x] Remove `admin.doskonalo.render.ua` from the shared Caddyfile
 - [x] Prune unused template demo pages, `contact.php` and `clapaert portfolio block.html` from `www/` in this repo
-- [ ] Delete the same files from the shared hosting over FTP, and upload the updated `contact-form.html`
+- [x] Delete the same files from the shared hosting over FTP, and upload the updated `contact-form.html`
 - [x] Remove four unlinked pages with old clinic text (`service01.html`, `project01.html`, `index-portfolio.html`, `post01.html`); delete them from the shared hosting too
 - [ ] Root-cause why the original decorative contact-form button stopped receiving real clicks for at least one user (worked around, not fixed)

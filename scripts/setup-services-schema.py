@@ -10,7 +10,7 @@ Usage (run on the server):
 import os, sys, json
 import urllib.request, urllib.error
 
-DIRECTUS = "https://admin.doskonalo.render.ua"
+DIRECTUS = "https://admin.doskonalo.clinic"
 
 # ─── Load .env ────────────────────────────────────────────────────────────────
 env_path = os.path.join(os.path.dirname(__file__), "../.env")
