@@ -1,0 +1,70 @@
+# PRODUCTION (VPS, /root/doskonalo). Ready images only - never add "build:" here.
+# Deployed by scripts/deploy.sh, which sets IMAGE_TAG to a commit SHA.
+name: doskonalo
+
+services:
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: directus
+      POSTGRES_USER: directus
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - doskonalo
+
+  directus:
+    image: ghcr.io/kostiuchok/doskonalo-directus:${IMAGE_TAG:?set IMAGE_TAG to a commit SHA}
+    restart: unless-stopped
+    ports:
+      - "8055:8055"
+    depends_on:
+      - db
+    environment:
+      SECRET: ${SECRET}
+      DB_CLIENT: pg
+      # Full container name: plain "db" collides with other projects on dddcore_default
+      DB_HOST: doskonalo-db-1
+      DB_PORT: 5432
+      DB_DATABASE: directus
+      DB_USER: directus
+      DB_PASSWORD: ${DB_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      PUBLIC_URL: https://admin.doskonalo.clinic
+      STORAGE_LOCATIONS: local
+      STORAGE_LOCAL_ROOT: /directus/uploads
+      CORS_ENABLED: "true"
+      CORS_ORIGIN: "true"
+      EMAIL_TRANSPORT: smtp
+      EMAIL_FROM: info@doskonalo.clinic
+      EMAIL_SMTP_HOST: mail.adm.tools
+      EMAIL_SMTP_PORT: 587
+      EMAIL_SMTP_SECURE: "false"
+      EMAIL_SMTP_USER: info@doskonalo.clinic
+      EMAIL_SMTP_PASSWORD: ${EMAIL_SMTP_PASSWORD}
+    volumes:
+      - ./uploads:/directus/uploads
+    networks:
+      - doskonalo
+      - dddcore_default
+
+  www:
+    image: ghcr.io/kostiuchok/doskonalo-www:${IMAGE_TAG:?set IMAGE_TAG to a commit SHA}
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    networks:
+      - doskonalo
+      - dddcore_default
+
+networks:
+  doskonalo:
+  dddcore_default:
+    external: true
+
+volumes:
+  db_data:
