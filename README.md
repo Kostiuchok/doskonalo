@@ -55,7 +55,7 @@ Flow: push to `main` -> **CI** -> **Deploy** (build `linux/amd64`, push `:<sha>`
 - `docker-compose.prod.yml` - production, ready images only (CI rejects `build:` in it).
 - `docker-compose.yml` - local only, may build, uses the separate project name `doskonalo-local`.
 - Before any manual build run `bash scripts/build-guard.sh`: it refuses when another build is running, less than 1500 MB RAM is available, or the disk is at 85% or more.
-- GitHub settings: secrets `SSH_PRIVATE_KEY`, `GHCR_PULL_TOKEN` (classic PAT, `read:packages` only); variables `SSH_HOST`, `SSH_USER`. Without `GHCR_PULL_TOKEN` the workflow uses its own short-lived job token.
+- GitHub settings: secrets `SSH_PRIVATE_KEY`, `GHCR_PULL_TOKEN` (classic PAT, `read:packages` only, **expires 2027-01-20** - renew it or delete the secret before then, otherwise deploys fail at login); variables `SSH_HOST`, `SSH_USER`. Without `GHCR_PULL_TOKEN` the workflow uses its own short-lived job token.
 
 ### Rollback
 
@@ -186,5 +186,5 @@ Target: move to client domain `doskonalo.clinic`. Decisions locked in:
 - [ ] Remove `admin.doskonalo.render.ua` from the shared Caddyfile (needs a Caddy change)
 - [x] Prune unused template demo pages, `contact.php` and `clapaert portfolio block.html` from `www/` in this repo
 - [ ] Delete the same files from the shared hosting over FTP, and upload the updated `contact-form.html`
-- [ ] Decide on four unlinked pages that contain clinic text: `service01.html`, `project01.html`, `index-portfolio.html`, `post01.html`
+- [x] Remove four unlinked pages with old clinic text (`service01.html`, `project01.html`, `index-portfolio.html`, `post01.html`); delete them from the shared hosting too
 - [ ] Root-cause why the original decorative contact-form button stopped receiving real clicks for at least one user (worked around, not fixed)
