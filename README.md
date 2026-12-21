@@ -184,5 +184,7 @@ Target: move to client domain `doskonalo.clinic`. Decisions locked in:
 - [ ] Rotate `SECRET`/`ADMIN_PASSWORD`/`DB_PASSWORD` in `.env` as a precaution (see migration checklist below)
 - [x] Retire `doskonalo.render.ua` (301 redirect to `doskonalo.clinic`)
 - [ ] Remove `admin.doskonalo.render.ua` from the shared Caddyfile (needs a Caddy change)
-- [ ] Prune unused legacy files from `www/` (`contact.php`, `clapaert portfolio block.html`, leftover template demo pages) next time it's touched
+- [x] Prune unused template demo pages, `contact.php` and `clapaert portfolio block.html` from `www/` in this repo
+- [ ] Delete the same files from the shared hosting over FTP, and upload the updated `contact-form.html`
+- [ ] Decide on four unlinked pages that contain clinic text: `service01.html`, `project01.html`, `index-portfolio.html`, `post01.html`
 - [ ] Root-cause why the original decorative contact-form button stopped receiving real clicks for at least one user (worked around, not fixed)
