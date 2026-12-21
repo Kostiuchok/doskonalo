@@ -31,7 +31,7 @@ OLD_SUBMENU_RE = re.compile(
 JS_TEMPLATE = """    <script>
     (function() {
         var GROUP_SLUG = '__GROUP_SLUG__';
-        var DIRECTUS = 'https://admin.doskonalo.render.ua';
+        var DIRECTUS = 'https://admin.doskonalo.clinic';
 
         function formatPrice(value) {
             if (!value && value !== 0) return '';

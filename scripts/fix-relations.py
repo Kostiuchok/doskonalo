@@ -6,7 +6,7 @@ which enables nested queries like service_groups → procedures → subprocedure
 import os, sys, json
 import urllib.request, urllib.error
 
-DIRECTUS = "https://admin.doskonalo.render.ua"
+DIRECTUS = "https://admin.doskonalo.clinic"
 
 env_path = os.path.join(os.path.dirname(__file__), "../.env")
 env = {}
@@ -101,4 +101,4 @@ for col, fields in col_fields.items():
         print(f"  ℹ {col}: no read permissions found — add manually in Directus UI")
 
 print("\nDone. Test:")
-print('  curl -sg --globoff "https://admin.doskonalo.render.ua/items/service_groups?fields=id,title,procedures.id,procedures.title&filter[status][_eq]=published"')
+print('  curl -sg --globoff "https://admin.doskonalo.clinic/items/service_groups?fields=id,title,procedures.id,procedures.title&filter[status][_eq]=published"')
