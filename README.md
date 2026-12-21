@@ -2,7 +2,7 @@
 
 Website for DOSKONALO clinic (cosmetology & dermatology, Kyiv). Live at **https://doskonalo.clinic**.
 
-**Status:** migration to `doskonalo.clinic` is done and this is production. The old `doskonalo.render.ua` / `admin.doskonalo.render.ua` (Caddy still proxies it to the `doskonalo-www-1` container on the VPS, port 8080) is stale, unmaintained, and no longer gets frontend updates — **what to do with it is an open decision for a future session** (retire it / redirect it / leave it as-is), see "Next Steps".
+**Status:** migration to `doskonalo.clinic` is done and this is production. The old `doskonalo.render.ua` is retired: its container only returns a 301 redirect to `doskonalo.clinic`. `admin.doskonalo.render.ua` is still proxied to Directus by the shared Caddy.
 
 ## Architecture (since the 2026-07-22 migration)
 
@@ -13,7 +13,10 @@ Two separate hosts, on purpose — see "Migration plan" below for why:
 
 ```
 /root/doskonalo/            (on the VPS — NOT this git repo's root)
-├── docker-compose.yml      db + directus services (this repo's docker-compose.yml should match it)
+├── docker-compose.prod.yml What production runs: ready images only (copied from this repo by the Deploy workflow)
+├── scripts/deploy.sh       Pull + up + health check + automatic rollback (copied by the Deploy workflow)
+├── .deployed_sha / .previous_sha   Current and previous image tags
+├── docker-compose.pre-ghcr.yml     Pre-GHCR setup, the fallback for the very first deploy
 ├── .env                    Real secrets: DB_PASSWORD, SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, EMAIL_SMTP_PASSWORD
 ├── uploads/                Directus file uploads (images, documents)
 └── www/                    Old nginx-served copy from the pre-migration setup — no longer the live site, kept as-is for now
@@ -37,7 +40,31 @@ None of the real secrets above are (or should ever be) committed to this repo �
 
 1. Edit files locally in this repo, commit, push to GitHub as usual.
 2. **Frontend (`www/`)**: upload the changed files to the shared host via FTP (see Access table) — only `www/`, never the repo root or `.env`. There's no automated deploy step; it's a manual `curl -T`/FTP-client upload to `dsknlo.ftp.tools:21/doskonalo.clinic/www/...`.
-3. **Directus/backend** (`docker-compose.yml`, schema, permissions, flows): SSH into the VPS (`/root/doskonalo/`), make the equivalent change there (this repo's `docker-compose.yml` is a mirror for reference — the VPS copy is what actually runs), then `docker compose up -d directus` to apply env/config changes, or use the Directus admin UI / REST API directly for schema/permissions/flow changes.
+3. **Containers** (`docker/`, `docker-compose.prod.yml`): merge to `main`. CI runs, then the Deploy workflow publishes the images and deploys them - see "Docker images and deployment". Schema, permissions and flows are still changed directly in the Directus admin UI / REST API.
+
+## Docker images and deployment
+
+| Service | Image | Contents |
+|---|---|---|
+| `directus` | `ghcr.io/kostiuchok/doskonalo-directus:<commit-sha>` | Upstream Directus pinned by version and digest |
+| `www` | `ghcr.io/kostiuchok/doskonalo-www:<commit-sha>` | nginx redirect `doskonalo.render.ua` -> `doskonalo.clinic` |
+| `db` | `postgres:16-alpine` | Upstream image; deploys never touch this container |
+
+Flow: push to `main` -> **CI** -> **Deploy** (build `linux/amd64`, push `:<sha>` and `:latest`, then on the VPS pull, `up -d --no-build --no-deps directus www`, health check). Production always runs a SHA tag; `:latest` is informational. The VPS never builds.
+
+- `docker-compose.prod.yml` - production, ready images only (CI rejects `build:` in it).
+- `docker-compose.yml` - local only, may build, uses the separate project name `doskonalo-local`.
+- Before any manual build run `bash scripts/build-guard.sh`: it refuses when another build is running, less than 1500 MB RAM is available, or the disk is at 85% or more.
+- GitHub settings: secrets `SSH_PRIVATE_KEY`, `GHCR_PULL_TOKEN` (classic PAT, `read:packages` only); variables `SSH_HOST`, `SSH_USER`. Without `GHCR_PULL_TOKEN` the workflow uses its own short-lived job token.
+
+### Rollback
+
+- **Automatic:** if the health check fails, `deploy.sh` restores the previous SHA and the workflow fails.
+- **Manual:** `gh workflow run deploy.yml -R Kostiuchok/doskonalo -f sha=<full previous SHA>` (or Actions -> Deploy -> Run workflow). Nothing is rebuilt. The previous SHA is in `/root/doskonalo/.previous_sha`.
+- **If GitHub is down:** on the VPS, `bash /root/doskonalo/scripts/deploy.sh "$(cat /root/doskonalo/.previous_sha)" </dev/null` - the previous images are kept locally.
+- **Directus upgrades:** migrations run on start and an image rollback does not revert them. Dump the database before changing the Directus version.
+
+Never run `docker system prune -a --volumes` on this shared VPS.
 
 ## Gotchas learned the hard way
 
@@ -53,7 +80,7 @@ None of the real secrets above are (or should ever be) committed to this repo �
 |---|---|---|
 | `doskonalo-db-1` | PostgreSQL 16 (Directus database) | internal |
 | `doskonalo-directus-1` | Directus CMS + admin panel | 8055 (proxied via Caddy at `admin.doskonalo.clinic`) |
-| `doskonalo-www-1` | Nginx serving the old pre-migration static copy — not the live site anymore | 8080 |
+| `doskonalo-www-1` | Redirect from `doskonalo.render.ua` to `doskonalo.clinic` | 8080 |
 
 ## Directus Collections
 
@@ -72,13 +99,10 @@ A Directus **Flow** ("Contact form email notification", trigger: `items.create` 
 ## Useful Commands
 
 ```bash
-cd /root/doskonalo
-
-docker compose ps                          # check running containers
-docker compose logs directus --tail 50    # Directus logs
-docker compose restart directus           # restart Directus
-docker compose down                        # stop everything
-docker compose up -d                       # start everything
+docker ps --filter name=doskonalo-                # running containers
+docker logs doskonalo-directus-1 --tail 50        # Directus logs
+docker restart doskonalo-directus-1               # restart Directus
+cat /root/doskonalo/.deployed_sha                 # deployed version
 ```
 
 ## GitHub Repo
@@ -158,6 +182,7 @@ Target: move to client domain `doskonalo.clinic`. Decisions locked in:
 - [x] Email notification on new contact form submissions
 - [ ] Use `currency` field from Directus instead of hardcoded " грн"
 - [ ] Rotate `SECRET`/`ADMIN_PASSWORD`/`DB_PASSWORD` in `.env` as a precaution (see migration checklist below)
-- [ ] Decide whether to retire `doskonalo.render.ua` / `admin.doskonalo.render.ua` now that `doskonalo.clinic` is primary
+- [x] Retire `doskonalo.render.ua` (301 redirect to `doskonalo.clinic`)
+- [ ] Remove `admin.doskonalo.render.ua` from the shared Caddyfile (needs a Caddy change)
 - [ ] Prune unused legacy files from `www/` (`contact.php`, `clapaert portfolio block.html`, leftover template demo pages) next time it's touched
 - [ ] Root-cause why the original decorative contact-form button stopped receiving real clicks for at least one user (worked around, not fixed)

@@ -1,3 +1,8 @@
+# LOCAL ONLY - may build images. Production uses docker-compose.prod.yml.
+# Run scripts/build-guard.sh before building. The separate project name keeps this
+# file from ever touching the production containers or volumes.
+name: doskonalo-local
+
 services:
 
   db:
@@ -13,7 +18,7 @@ services:
       - doskonalo
 
   directus:
-    image: directus/directus:11
+    build: ./docker/directus
     restart: unless-stopped
     ports:
       - "8055:8055"
@@ -29,7 +34,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
-      PUBLIC_URL: https://admin.doskonalo.clinic
+      PUBLIC_URL: http://localhost:8055
       STORAGE_LOCATIONS: local
       STORAGE_LOCAL_ROOT: /directus/uploads
       CORS_ENABLED: "true"
@@ -46,7 +51,8 @@ services:
     networks:
       - doskonalo
 
-  www:
+  # Preview of the static site from www/
+  site:
     image: nginx:alpine
     restart: unless-stopped
     ports:
@@ -55,6 +61,12 @@ services:
       - ./www:/usr/share/nginx/html:ro
     networks:
       - doskonalo
+
+  # The redirect image used in production for doskonalo.render.ua
+  www:
+    build: ./docker/www
+    ports:
+      - "8081:80"
 
 networks:
   doskonalo:
