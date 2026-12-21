@@ -72,6 +72,7 @@ Never run `docker system prune -a --volumes` on this shared VPS.
 - **The VPS's shared Caddy container can silently run on a stale bind-mounted `Caddyfile`.** If you edit `/root/dddcore/Caddyfile` and `caddy reload` reports "config unchanged" when it shouldn't, the fix is `docker compose restart caddy` (in `/root/dddcore/`) — this briefly affects a few *other* unrelated sites on the same VPS (`ddd.render.ua`, `ulit.render.ua`, `ue-commerce.render.ua`, `finlover.render.ua`), so don't do it lightly.
 - **Directus's admin password can be changed directly in the UI**, independently of `.env` — if scripted admin API login starts failing with `401 Invalid user credentials`, this is the first thing to check (ask Tolik, then update `.env` on the VPS).
 - **The Directus "Public" policy is what the entire public website runs on** (anonymous reads for prices/blog/services, anonymous create for contact form) — there is no API token anywhere in the frontend. Before granting the Public policy any new permission, check it isn't broader than it needs to be; it was found wide open (`create`/`read`/`update`/`delete`/`share`, all fields) on `contact_submissions` once already.
+- **Expected Public policy (since 2026-12-21):** read on `service_groups`, `service_procedures`, `service_subprocedures`, `directus_files`; read on `blog_posts` limited to `status = published`; create on `contact_submissions`. Nothing else: anonymous write access to services, prices and files had been open and was removed.
 - **The VPS blocks outbound SMTP on ports 465 and 25** (common cloud-provider anti-spam default) — only `587` and `2525` are open outbound. If Directus emails silently never arrive and there are no errors at all in `docker logs doskonalo-directus-1` (not even a connection failure), suspect the outbound port before anything else; test with a raw `smtplib`/`swaks` connection from the VPS itself to confirm.
 
 ## Running Services (VPS)
@@ -146,7 +147,7 @@ Target: move to client domain `doskonalo.clinic`. Decisions locked in:
 - [x] **Security: audited the Directus Public policy** — found far worse than expected: `contact_submissions` had full `create`/`read`/`update`/`delete`/`share` open to anonymous, all fields. Removed everything except `create`. Verified: anonymous `GET /items/contact_submissions` now returns `FORBIDDEN`; anonymous `POST` still succeeds (now returns `204` instead of the created object, since the policy can no longer read back what it created).
 - [x] **Fixed a regression this caused**: `contact-form.html`'s success handler called `r.json()` on the POST response, which would throw on the new empty `204` body and route real successful submissions into the error-message branch. Removed the `.json()` call (its result was unused anyway). Re-deployed and confirmed live.
 - [x] **Security: only uploaded the `www/` directory** to the shared host via FTP — repo root, `.env`, `docker-compose.yml`, `scripts/` were never touched on that host.
-- [ ] **Security: rotate `SECRET`/`ADMIN_PASSWORD`/`DB_PASSWORD` in `.env`** once, as a precaution — still pending, do this in a calm moment, not urgent since `.env` never left the VPS.
+- [x] **Security: rotate `SECRET`/`DB_PASSWORD` in `.env`** once, as a precaution — done 2026-12-21.
 - [x] Upload `www/` files to client's shared hosting via FTP (174 files, all succeeded; placeholder `index.html` replaced)
 - [x] Smoke test on `doskonalo.clinic`: pages load (price/blog/contact-form/service-body all HTTP 200), price/services/blog fetch from `admin.doskonalo.clinic` correctly, contact form submits and is confirmed end-to-end (test row created then deleted)
 - [x] Once confirmed working, treat `doskonalo.clinic` as primary; decide whether to keep or retire `doskonalo.render.ua` / `admin.doskonalo.render.ua`
@@ -181,7 +182,7 @@ Target: move to client domain `doskonalo.clinic`. Decisions locked in:
 - [x] Migrate to doskonalo.clinic domain (client hosting for frontend, VPS stays for Directus)
 - [x] Email notification on new contact form submissions
 - [ ] Use `currency` field from Directus instead of hardcoded " грн"
-- [ ] Rotate `SECRET`/`ADMIN_PASSWORD`/`DB_PASSWORD` in `.env` as a precaution (see migration checklist below)
+- [x] Rotate `SECRET` and `DB_PASSWORD` in `.env` (2026-12-21; `ADMIN_PASSWORD` was not changed)
 - [x] Retire `doskonalo.render.ua` (301 redirect to `doskonalo.clinic`)
 - [x] Remove `admin.doskonalo.render.ua` from the shared Caddyfile
 - [x] Prune unused template demo pages, `contact.php` and `clapaert portfolio block.html` from `www/` in this repo
