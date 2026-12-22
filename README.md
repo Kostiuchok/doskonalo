@@ -80,8 +80,8 @@ Never run `docker system prune -a --volumes` on this shared VPS.
 | Container | Role | Port |
 |---|---|---|
 | `doskonalo-db-1` | PostgreSQL 16 (Directus database) | internal |
-| `doskonalo-directus-1` | Directus CMS + admin panel | 8055 (proxied via Caddy at `admin.doskonalo.clinic`) |
-| `doskonalo-www-1` | Redirect from `doskonalo.render.ua` to `doskonalo.clinic` | 8080 |
+| `doskonalo-directus-1` | Directus CMS + admin panel | 127.0.0.1:8055 (public only via Caddy at `admin.doskonalo.clinic`) |
+| `doskonalo-www-1` | Redirect from `doskonalo.render.ua` to `doskonalo.clinic` | 127.0.0.1:8080 (public only via Caddy) |
 
 The shared Caddy reaches `directus` and `www` through the external Docker network `proxy` (since 2026-12-22; before that `dddcore_default`). `db` stays in the project network `doskonalo` only.
 
@@ -158,6 +158,7 @@ Target: move to client domain `doskonalo.clinic`. Decisions locked in:
 ## Changelog
 
 ### 2026-12-22
+- Ports 8055 and 8080 bound to 127.0.0.1 only: nobody used them from outside (doskonalo.clinic calls `https://admin.doskonalo.clinic`); Docker opens published ports past ufw
 - `directus` and `www` moved from `dddcore_default` to the shared Caddy network `proxy` (dddcore repo, `docs/plan-proxy-network.md`, stage 4)
 
 ### 2026-07-22
