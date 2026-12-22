@@ -83,6 +83,8 @@ Never run `docker system prune -a --volumes` on this shared VPS.
 | `doskonalo-directus-1` | Directus CMS + admin panel | 8055 (proxied via Caddy at `admin.doskonalo.clinic`) |
 | `doskonalo-www-1` | Redirect from `doskonalo.render.ua` to `doskonalo.clinic` | 8080 |
 
+The shared Caddy reaches `directus` and `www` through the external Docker network `proxy` (since 2026-12-22; before that `dddcore_default`). `db` stays in the project network `doskonalo` only.
+
 ## Directus Collections
 
 | Collection | Purpose |
@@ -154,6 +156,9 @@ Target: move to client domain `doskonalo.clinic`. Decisions locked in:
 - [ ] **Cleanup:** the shared-host upload carried over unused legacy files as-is (`contact.php` — dead code, the real form posts to Directus via `fetch()`; `clapaert portfolio block.html`) — fine functionally, but worth pruning next time `www/` gets re-synced
 
 ## Changelog
+
+### 2026-12-22
+- `directus` and `www` moved from `dddcore_default` to the shared Caddy network `proxy` (dddcore repo, `docs/plan-proxy-network.md`, stage 4)
 
 ### 2026-07-22
 - Migrated live site from `doskonalo.render.ua` to `doskonalo.clinic`: DNS, Caddy site block on VPS, `PUBLIC_URL`, `DIRECTUS` var in 9 HTML files, `www/` uploaded to client's shared hosting

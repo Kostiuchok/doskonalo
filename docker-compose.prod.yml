@@ -26,7 +26,7 @@ services:
     environment:
       SECRET: ${SECRET}
       DB_CLIENT: pg
-      # Full container name: plain "db" collides with other projects on dddcore_default
+      # Full container name: plain "db" could collide with other projects' containers
       DB_HOST: doskonalo-db-1
       DB_PORT: 5432
       DB_DATABASE: directus
@@ -48,22 +48,24 @@ services:
       EMAIL_SMTP_PASSWORD: ${EMAIL_SMTP_PASSWORD}
     volumes:
       - ./uploads:/directus/uploads
+    # proxy: shared entry network of the VPS Caddy (admin.doskonalo.clinic)
     networks:
       - doskonalo
-      - dddcore_default
+      - proxy
 
   www:
     image: ghcr.io/kostiuchok/doskonalo-www:${IMAGE_TAG:?set IMAGE_TAG to a commit SHA}
     restart: unless-stopped
     ports:
       - "8080:80"
+    # proxy: shared entry network of the VPS Caddy (doskonalo.render.ua)
     networks:
       - doskonalo
-      - dddcore_default
+      - proxy
 
 networks:
   doskonalo:
-  dddcore_default:
+  proxy:
     external: true
 
 volumes:
